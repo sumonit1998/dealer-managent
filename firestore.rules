@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /bikes/{bikeId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+    match /customers/{customerId} {
+      allow read, create, update: if isAdmin();
+      allow delete: if false;
+    }
+    match /invoices/{invoiceId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll([
+          'invoiceNumber','customerName','customerPhone','bikeId','engineNo',
+          'chassisNo','totalAmount','paidAmount','dueAmount','createdBy'
+        ])
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /settings/{settingId} {
+      allow read, write: if isAdmin() && settingId == 'invoiceCounter';
+    }
+  }
+}
