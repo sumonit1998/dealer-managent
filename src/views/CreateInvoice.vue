@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useBikeStore } from '../stores/bikes'
 import { useCustomerStore } from '../stores/customers'
@@ -16,9 +16,12 @@ const auth = useAuthStore()
 const bikeId = ref('')
 const busy = ref(false)
 const error = ref('')
+const isCustomPaidAmount = ref(false)
 
 const form = reactive({
   name: '',
+  father: '',
+  nid: '',
   phone: '',
   address: '',
   sellingPrice: '',
@@ -35,22 +38,49 @@ const bike = computed(() =>
   bikes.bikes.find((b) => b.id === bikeId.value)
 )
 
+const sellingPriceNum = computed(() => Math.max(0, Number(form.sellingPrice) || 0))
+const discountNum = computed(() => Math.max(0, Number(form.discount) || 0))
+
 const total = computed(() =>
-  Math.max(0, Number(form.sellingPrice || 0) - Number(form.discount || 0))
+  Math.max(0, sellingPriceNum.value - discountNum.value)
+)
+
+const paidNum = computed(() =>
+  Math.min(total.value, Math.max(0, Number(form.paidAmount) || 0))
 )
 
 const due = computed(() =>
-  total.value - Number(form.paidAmount || 0)
+  Math.max(0, total.value - paidNum.value)
 )
+
+// Keep paidAmount equal to (sellingPrice - discount) unless the user manually edits paidAmount
+watch(total, (newTotal) => {
+  if (!isCustomPaidAmount.value) {
+    form.paidAmount = newTotal > 0 ? newTotal : ''
+  } else if ((Number(form.paidAmount) || 0) > newTotal) {
+    form.paidAmount = newTotal
+  }
+})
+
+function onPaidAmountInput() {
+  isCustomPaidAmount.value = form.paidAmount !== ''
+}
 
 onMounted(async () => {
   await Promise.all([bikes.fetchBikes(), customers.fetchCustomers()])
 })
 
 function selectBike() {
+  isCustomPaidAmount.value = false
   if (bike.value) {
-    form.sellingPrice = bike.value.price
-    form.paidAmount = bike.value.price
+    const price = Number(bike.value.price) || 0
+    form.sellingPrice = price
+    form.discount = 0
+    form.paidAmount = price
+  } else {
+    form.sellingPrice = ''
+    form.discount = 0
+    form.paidAmount = ''
   }
 }
 
@@ -59,21 +89,33 @@ async function submit() {
   busy.value = true
 
   try {
-    const customerId = await customers.saveCustomer(form)
+    const payload = {
+      name: form.name.trim(),
+      father: (form.father ?? '').trim(),
+      nid: (form.nid ?? '').trim(),
+      phone: form.phone.trim(),
+      address: (form.address ?? '').trim(),
+      sellingPrice: sellingPriceNum.value,
+      discount: discountNum.value,
+      paidAmount: paidNum.value,
+      paymentMethod: form.paymentMethod,
+    }
+
+    const customerId = await customers.saveCustomer(payload)
     const invoice = await invoices.createSale({
       bike: bike.value,
       customer: {
         id: customerId,
-        name: form.name.trim(),
-        father: form.father.trim(),
-        nid: form.nid.trim(),
-        phone: form.phone.trim(),
-        address: form.address.trim(),
+        name: payload.name,
+        father: payload.father,
+        nid: payload.nid,
+        phone: payload.phone,
+        address: payload.address,
       },
-      sellingPrice: form.sellingPrice,
-      discount: form.discount,
-      paidAmount: form.paidAmount,
-      paymentMethod: form.paymentMethod,
+      sellingPrice: payload.sellingPrice,
+      discount: payload.discount,
+      paidAmount: payload.paidAmount,
+      paymentMethod: payload.paymentMethod,
       createdBy: auth.user?.uid,
     })
 
@@ -99,18 +141,20 @@ async function submit() {
           </label>
 
           <label>
-            <span class="field-label">Fathers Name *</span>
+            <span class="field-label">Father's Name *</span>
             <input v-model="form.father" class="field" placeholder="Customer Father's Name" required />
           </label>
-            <label>
+
+          <label>
             <span class="field-label">National ID No *</span>
             <input v-model="form.nid" class="field" placeholder="Customer NID No" required />
           </label>
+
           <label>
             <span class="field-label">Mobile number *</span>
             <input v-model="form.phone" class="field" required />
           </label>
-          
+
           <label class="sm:col-span-2">
             <span class="field-label">Customer Address</span>
             <textarea v-model="form.address" placeholder="Customer Address" class="field" rows="2" />
@@ -175,6 +219,7 @@ async function submit() {
               class="field"
               type="number"
               min="0"
+              :max="sellingPriceNum"
             />
           </label>
 
@@ -186,6 +231,7 @@ async function submit() {
               type="number"
               min="0"
               :max="total"
+              @input="onPaidAmountInput"
             />
           </label>
 
@@ -213,12 +259,12 @@ async function submit() {
       <div class="space-y-3 text-sm">
         <div class="flex justify-between">
           <span class="text-slate-500">Selling price</span>
-          <b>{{ money(form.sellingPrice) }}</b>
+          <b>{{ money(sellingPriceNum) }}</b>
         </div>
 
         <div class="flex justify-between">
           <span class="text-slate-500">Discount</span>
-          <b>{{ money(form.discount) }}</b>
+          <b>{{ money(discountNum) }}</b>
         </div>
 
         <div class="flex justify-between border-t pt-3 text-base">
@@ -228,7 +274,7 @@ async function submit() {
 
         <div class="flex justify-between">
           <span class="text-slate-500">Paid</span>
-          <b>{{ money(form.paidAmount) }}</b>
+          <b>{{ money(paidNum) }}</b>
         </div>
 
         <div class="flex justify-between text-red-700">

@@ -6,6 +6,7 @@ import { db } from '../firebase'
 import InvoiceDocument from '../components/InvoiceDocument.vue'
 import { downloadInvoicePdf } from '../utils/pdf'
 
+
 const route = useRoute()
 const invoice = ref(null)
 const error = ref('')
