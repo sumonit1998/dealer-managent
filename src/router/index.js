@@ -9,6 +9,7 @@ import CreateInvoice from '../views/CreateInvoice.vue'
 import InvoiceDetails from '../views/InvoiceDetails.vue'
 import Reports from '../views/Reports.vue'
 import Visitors from '../views/Visitors.vue'
+import BikeList from '../views/BikeList.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -21,7 +22,8 @@ const router = createRouter({
     { path: '/sales/new', component: CreateInvoice, meta: { auth: true } },
     { path: '/invoices/:id', component: InvoiceDetails, meta: { auth: true } },
     { path: '/reports', component: Reports, meta: { auth: true } },
-    { path: '/visitors', component: Visitors, meta: { auth: true } }
+    { path: '/visitors', component: Visitors, meta: { auth: true } },
+    { path: '/store', component: BikeList, meta: { auth: true } }
     
   ]
 })

@@ -3,7 +3,7 @@ import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
 import Login from './views/Login.vue'
-import { LayoutDashboard, Bike, Users, ReceiptText, ChartNoAxesCombined, LogOut, UserCheck, Plus } from 'lucide-vue-next'
+import { LayoutDashboard, Bike, Users, ReceiptText, ChartNoAxesCombined, LogOut, UserCheck, Store, Plus } from 'lucide-vue-next'
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
@@ -27,6 +27,7 @@ async function logout() { await auth.logout(); router.push('/login') }
           {to:'/customers',label:'Customers',icon:Users},
           {to:'/sales',label:'Sales Invoices',icon:ReceiptText},
           {to:'/reports',label:'Reports',icon:ChartNoAxesCombined},
+          {to:'/store',label:'Bike Store',icon:Store},
           {to:'/visitors',label:'Visitors',icon:UserCheck}
         ]" :key="item.to" :to="item.to" class="nav-link" :class="route.path===item.to?'nav-active':''">
           <component :is="item.icon" :size="18"/> {{ item.label }}
