@@ -2,7 +2,8 @@
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
-import { LayoutDashboard, Bike, Users, ReceiptText, ChartNoAxesCombined, LogOut, Plus } from 'lucide-vue-next'
+import Login from './views/Login.vue'
+import { LayoutDashboard, Bike, Users, ReceiptText, ChartNoAxesCombined, LogOut, UserCheck, Plus } from 'lucide-vue-next'
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
@@ -12,6 +13,7 @@ async function logout() { await auth.logout(); router.push('/login') }
 </script>
 
 <template>
+  <div v-if="auth.user">
   <div v-if="loggedIn" class="min-h-screen bg-slate-50 md:flex">
     <aside class="w-full bg-slate-950 p-5 text-white md:fixed md:inset-y-0 md:w-64">
       <div class="mb-8 flex items-center gap-3">
@@ -24,7 +26,8 @@ async function logout() { await auth.logout(); router.push('/login') }
           {to:'/bikes',label:'Bike Inventory',icon:Bike},
           {to:'/customers',label:'Customers',icon:Users},
           {to:'/sales',label:'Sales Invoices',icon:ReceiptText},
-          {to:'/reports',label:'Reports',icon:ChartNoAxesCombined}
+          {to:'/reports',label:'Reports',icon:ChartNoAxesCombined},
+          {to:'/visitors',label:'Visitors',icon:UserCheck}
         ]" :key="item.to" :to="item.to" class="nav-link" :class="route.path===item.to?'nav-active':''">
           <component :is="item.icon" :size="18"/> {{ item.label }}
         </RouterLink>
@@ -40,4 +43,8 @@ async function logout() { await auth.logout(); router.push('/login') }
     </main>
   </div>
   <RouterView v-else/>
+  </div>
+  <div v-else>
+    <Login />
+  </div>
 </template>
